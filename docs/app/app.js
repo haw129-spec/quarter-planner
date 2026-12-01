@@ -1,25 +1,28 @@
-import { COURSES } from "./catalog.js";
+import {
+  COURSES,
+  MAJORS,
+  COLLEGES,
+  majorFor,
+  collegeAudit,
+  collegeAreas,
+  collegeTotals,
+  capstoneRestricted,
+} from "./programs.js";
+import { esc as escape, collegeView, comparison } from "./college-view.js";
 import {
   byId,
   GROUPS,
-  targets,
+  majorTargets,
+  majorOptions,
   sample,
   validPlan,
   audit,
   conflicts,
   termName,
 } from "./model.js";
-import { drawTerrain } from "./terrain.js";
+import { drawTerrain, trailStops } from "./terrain.js";
 
 const $ = (s) => document.querySelector(s);
-const escape = (value) =>
-  String(value).replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const colors = {
   Foundations: "foundation",
   Mathematics: "math",
@@ -28,6 +31,8 @@ const colors = {
   Capstone: "cap",
   Electives: "elect",
   Supporting: "support",
+  "College GE": "college-course",
+  "Major courses": "core",
 };
 const groupNames = {
   Foundations: "Data science foundations",
@@ -37,6 +42,8 @@ const groupNames = {
   Capstone: "Senior project",
   Electives: "Upper-division electives",
   Supporting: "Supporting courses",
+  "College GE": "College GE",
+  "Major courses": "Major courses",
 };
 const paths = {
   fall: '<path d="M19 4c-1 6 3 14-7 15-5 1-8-4-6-8 2-4 8-4 13-7Z"/><path d="m4 21 11-11"/>',
@@ -56,7 +63,9 @@ let plan = sample(),
   view = "board",
   year = 0,
   query = "",
-  filter = "All groups",
+  filter = "My program",
+  previewCollege = "",
+  comparing = false,
   target = null,
   undo = null,
   timer,
@@ -65,7 +74,8 @@ try {
   const raw = localStorage.getItem(key);
   if (raw) {
     const p = JSON.parse(raw);
-    if (validPlan(p)) plan = p;
+    if (validPlan(p))
+      plan = { major: "dsc", college: "", reservations: [], ...p };
     else
       storageWarning =
         "Saved data could not be loaded. A starter plan is displayed.";
@@ -108,18 +118,34 @@ function card(id, library = false) {
     bad = conflicts(plan, id).length;
   return `<button draggable="true" class="course ${colors[c.group]} ${bad ? "has-warning" : ""}" data-id="${id}" aria-label="${escape(id + ", " + c.title + (bad ? ", prerequisite conflict" : ""))}"><span class="cardhead"><span class="tag">${id}</span>${library ? '<span class="units">' + c.units + " units</span>" : '<span class="grip" aria-hidden="true"></span>'}</span><span class="ctitle">${escape(c.title)}</span>${library ? "" : '<span class="units">' + c.units + " units</span>"}${bad ? '<span class="warning">△ Check prerequisites</span>' : ""}</button>`;
 }
+function scopes() {
+  const major = majorOptions(plan);
+  const ge = new Set(collegeAreas(plan.college).flatMap((a) => a.options));
+  return { major, ge };
+}
 function filtered() {
   const compact = (text) => text.toLowerCase().replace(/[\s-]/g, "");
   const needle = compact(query);
-  return COURSES.filter(
-    (c) =>
-      !Object.hasOwn(plan.entries, c.id) &&
-      (filter === "All groups" || c.group === filter) &&
-      [c.id, c.title, ...c.aliases].some((s) => compact(s).includes(needle)),
+  const { major, ge } = scopes();
+  return COURSES.filter((c) => {
+    if (Object.hasOwn(plan.entries, c.id)) return false;
+    const fits =
+      filter === "Entire library" ||
+      (filter === "My program" && (major.has(c.id) || ge.has(c.id))) ||
+      (filter === "Major courses" && major.has(c.id)) ||
+      (filter === "College GE" && ge.has(c.id));
+    return (
+      fits &&
+      [c.id, c.title, ...c.aliases].some((s) => compact(s).includes(needle))
+    );
+  }).sort(
+    (a, b) =>
+      Number(major.has(b.id) && ge.has(b.id)) -
+      Number(major.has(a.id) && ge.has(a.id)),
   );
 }
 function library() {
-  return `<aside class="library"><div class="libtitle"><h2>Course library</h2><span class="count" id="count"></span></div><p class="hint">Drag a course or select it to place it.</p><input id="search" aria-label="Search available courses" type="search" placeholder="Search code or title…" value="${escape(query)}"><select id="filter" aria-label="Filter course group">${["All groups", ...GROUPS, "Supporting"].map((g) => `<option value="${g}" ${filter === g ? "selected" : ""}>${groupNames[g] || g}</option>`).join("")}</select><div class="liblist" id="list"></div></aside>`;
+  return `<aside class="library"><div class="libtitle"><h2>Course library</h2><span class="count" id="count"></span></div><p class="hint">Drag a course or select it to place it.</p><input id="search" aria-label="Search available courses" type="search" placeholder="Search code or title…" value="${escape(query)}"><select id="filter" aria-label="Filter course group">${["My program", "Major courses", "College GE", "Entire library"].map((g) => `<option ${filter === g ? "selected" : ""}>${g}</option>`).join("")}</select><div class="liblist" id="list"></div></aside>`;
 }
 function updateLibrary() {
   if (!$("#list")) return;
@@ -131,17 +157,23 @@ function updateLibrary() {
 }
 function metrics(result, bad) {
   const units = Object.values(result).reduce((n, r) => n + r.units, 0);
+  const maximum = Object.values(majorTargets(plan)).reduce((n, v) => n + v, 0);
+  const ge = collegeTotals(collegeAudit(plan));
   const cells = [
     [
       "Major units covered",
       units +
-        ' <span class="small">/ 112</span><span class="progress"><i style="width:' +
-        (units / 112) * 100 +
+        ' <span class="small">/ ' +
+        maximum +
+        '</span><span class="progress"><i style="width:' +
+        (units / maximum) * 100 +
         '%"></i></span>',
     ],
     [
-      "Scheduled courses",
-      String(Object.values(plan.entries).filter((q) => q >= 0).length),
+      "College GE slots matched",
+      plan.college
+        ? ge.matched + ' <span class="small">/ ' + ge.total + "</span>"
+        : '<button class="textlink" data-action="explore">Choose a college</button>',
     ],
     ["Prerequisite conflicts", String(bad.length)],
     ["Planning through", term(plan.years * 3 - 1)],
@@ -174,14 +206,21 @@ function board(bad) {
       const q = year * 3 + i,
         ids = entriesAt(q),
         units = ids.reduce((n, id) => n + byId.get(id).units, 0);
-      return `<section class="quarter" data-drop="${q}" aria-label="${term(q)}"><div class="qtop"><h3 class="qtitle">${icon(["fall", "winter", "spring"][i])}${term(q)}</h3><p class="qmeta">${units} units · ${ids.length} course${ids.length === 1 ? "" : "s"}</p></div>${ids.map((id) => card(id)).join("")}<button class="drop" data-pick="${q}">＋ Add course</button></section>`;
+      const bookings = plan.reservations
+        .map((r, index) => ({ ...r, index }))
+        .filter((r) => r.term === q && r.college === plan.college);
+      return `<section class="quarter" data-drop="${q}" aria-label="${term(q)}"><div class="qtop"><h3 class="qtitle">${icon(["fall", "winter", "spring"][i])}${term(q)}</h3><p class="qmeta">${units} units · ${ids.length} course${ids.length === 1 ? "" : "s"}</p></div>${ids.map((id) => card(id)).join("")}${bookings.map((r) => `<button class="ge-card" data-booking="${r.index}"><small>RESERVED GE SLOT</small><strong>${escape(collegeAreas(r.college).find((a) => a.id === r.area)?.label || r.area)}</strong>${r.note ? `<span>${escape(r.note)}</span>` : ""}</button>`).join("")}<button class="drop" data-pick="${q}">＋ Add course</button></section>`;
     })
     .join("");
   return `<div class="workspace-grid"><section><div class="heading"><h2>Quarter board</h2><button class="option" data-action="settings">${icon("sliders")} Plan settings</button></div><div class="yearbar"><div class="seg" aria-label="Academic year">${Array.from({ length: plan.years }, (_, i) => `<button data-year="${i}" aria-pressed="${i === year}" class="${i === year ? "selected" : ""}">Year ${i + 1}</button>`).join("")}</div><span class="range">${plan.start + year}–${plan.start + year + 1}</span></div><div class="quarters">${quarters}</div>${alerts(bad)}<p class="legendtext">Open a course to see prerequisites, placement rules, and enrollment notes.</p></section>${library()}</div>`;
 }
 function requirements(result) {
-  return `<section class="audit"><h2>Major requirements</h2><p class="hint">Projected coverage includes prior credit and scheduled courses. Review course-order conflicts on the quarter board.</p>${GROUPS.map(
-    (g) => {
+  const major = majorFor(plan),
+    limits = majorTargets(plan);
+  const groups =
+    major.groups || GROUPS.map((key) => ({ key, label: groupNames[key] }));
+  return `<section class="audit"><p class="overline">MAJOR AUDIT</p><h2>${escape(major.name)}</h2><p class="hint">Projected coverage includes prior credit and scheduled courses. Review course-order conflicts on the quarter board.</p>${groups
+    .map(({ key: g, label }) => {
       const r = result[g];
       let items = r.items
         .map(
@@ -189,7 +228,7 @@ function requirements(result) {
             `<li>${i.hit ? "✓" : "○"} &nbsp;${escape(i.label)}${i.hit && i.hit !== i.label ? " · " + i.hit : ""}</li>`,
         )
         .join("");
-      if (g === "Domain")
+      if (r.sequences)
         items = r.sequences
           .map(
             (s) =>
@@ -198,11 +237,11 @@ function requirements(result) {
           .join("");
       if (g === "Electives" && !items)
         items = "<li>Choose approved electives from the course library.</li>";
-      return `<details><summary>${groupNames[g]} <span>${r.units} / ${targets[g]} units</span></summary><ul>${items}</ul>${g === "Domain" ? '<p class="hint">Both courses must come from one sequence. The total uses your furthest-along sequence.</p>' : ""}</details>`;
-    },
-  ).join(
-    "",
-  )}<p class="legendtext">The library includes selected electives. Grades, placement, overlapping credit, petitions, quarter offerings, college GE and university graduation rules require a separate check. Confirm final eligibility with your UCSD degree audit.</p></section>`;
+      return `<details><summary>${escape(label)} <span>${r.units} / ${limits[g]} units</span></summary><ul>${items}</ul>${r.sequences ? '<p class="hint">Both courses must come from one sequence. The total uses your furthest-along sequence.</p>' : ""}</details>`;
+    })
+    .join(
+      "",
+    )}<p class="legendtext">${escape(major.notes)} Confirm placement, petitions, grades, and quarter offerings with your degree audit and advisor. <a href="${escape(major.source)}">Official major requirements</a></p></section>`;
 }
 function prior() {
   const ids = entriesAt(-1);
@@ -213,6 +252,24 @@ function render() {
   const r = audit(plan),
     bad = Object.keys(plan.entries).filter((id) => conflicts(plan, id).length);
   metrics(r, bad);
+  if ($("#terrain").dataset.years !== String(plan.years))
+    $("#terrain").dataset.years = String(plan.years);
+  $("#trail").innerHTML = trailStops(plan.years)
+    .map(
+      ([x, y], i) =>
+        `<button data-year="${i}" aria-label="Jump to year ${i + 1}" aria-pressed="${i === year}" style="left:${100 * x}%;top:${100 * y}%">Y${i + 1}</button>`,
+    )
+    .join("");
+  $("#major").innerHTML = Object.entries(MAJORS)
+    .map(([id, m]) => `<option value="${id}">${escape(m.name)}</option>`)
+    .join("");
+  $("#major").value = plan.major;
+  $("#college").innerHTML =
+    '<option value="">Select your college</option>' +
+    Object.entries(COLLEGES)
+      .map(([id, c]) => `<option value="${id}">${escape(c.name)}</option>`)
+      .join("");
+  $("#college").value = plan.college;
   document
     .querySelectorAll("[data-view]")
     .forEach((b) =>
@@ -229,7 +286,11 @@ function render() {
       ? board(bad)
       : view === "audit"
         ? requirements(r)
-        : prior());
+        : view === "college"
+          ? comparing
+            ? comparison(plan)
+            : collegeView(plan, previewCollege)
+          : prior());
   updateLibrary();
 }
 const dialog = $("#dialog");
@@ -247,8 +308,13 @@ function courseDialog(id, preselect = null) {
   const c = byId.get(id);
   const current = plan.entries[id];
   let choice = preselect ?? current ?? (view === "credit" ? -1 : year * 3);
+  const { major, ge } = scopes();
+  const fits = [
+    major.has(id) ? majorFor(plan).name : "",
+    ge.has(id) ? COLLEGES[plan.college].name + " GE option" : "",
+  ].filter(Boolean);
   openDialog(
-    `<span class="tag ${colors[c.group]}">${id}</span><h2>${escape(c.title)}</h2><p class="muted">${groupNames[c.group]} · ${c.units} units</p>${c.aliases.length ? "<p>Also listed as " + c.aliases.join(", ") + ".</p>" : ""}<p><b>Earlier coursework</b><br>${c.requires.length ? c.requires.map((g) => escape(g.join(" or "))).join("<br>") : "No course sequence checked."}</p>${c.review ? '<p class="note">' + escape(c.review) + "</p>" : ""}<label for="destination">Place in</label><select class="field" id="destination">${Array.from(
+    `<span class="tag ${colors[c.group]}">${id}</span><h2>${escape(c.title)}</h2><p class="muted">${escape(groupNames[c.group] || c.group)} · ${c.units} units</p>${fits.length ? `<p class="fit">${fits.map(escape).join(" · ")}</p>` : ""}${c.aliases.length ? "<p>Also listed as " + c.aliases.join(", ") + ".</p>" : ""}<p><b>Earlier coursework</b><br>${c.requires.length ? c.requires.map((g) => escape(g.join(" or "))).join("<br>") : "No course sequence checked."}</p>${capstoneRestricted(plan, id) ? '<p class="note">UCSD restricts this capstone to Data Science majors. Under your selected major, only prior credit can contribute to college GE coverage.</p>' : ""}${c.minimumPrior ? `<p>Also complete ${c.minimumPrior.count} of ${c.minimumPrior.options.join(", ")} in earlier quarters.</p>` : ""}${c.review ? '<p class="note">' + escape(c.review) + "</p>" : ""}<label for="destination">Place in</label><select class="field" id="destination">${Array.from(
       { length: plan.years * 3 + 1 },
       (_, i) => i - 1,
     )
@@ -282,21 +348,82 @@ function fillPicker(s) {
     list.map((c) => card(c.id, true)).join("") ||
     '<p class="hint">No available courses match.</p>';
 }
+function changeProfile(field, value) {
+  if (plan[field] === value) {
+    comparing = false;
+    previewCollege = "";
+    render();
+    return;
+  }
+  undo = structuredClone(plan);
+  plan[field] = value;
+  previewCollege = "";
+  comparing = false;
+  filter = "My program";
+  save(
+    "Plan recalculated for " +
+      (field === "major"
+        ? MAJORS[value].name
+        : COLLEGES[value]?.name || "major courses only") +
+      ".",
+  );
+}
+function reserveDialog(areaId, index = null) {
+  const r = index === null ? null : plan.reservations[index],
+    college = r?.college || plan.college;
+  const area = collegeAreas(college).find((a) => a.id === areaId);
+  const options = Array.from(
+    { length: plan.years * 3 },
+    (_, q) =>
+      `<option value="${q}" ${q === (r?.term ?? year * 3) ? "selected" : ""}>${term(q)}</option>`,
+  ).join("");
+  openDialog(
+    `<h2>Reserve a GE slot</h2><p>${escape(COLLEGES[college].name)} · ${escape(area?.label || areaId)}</p><p class="hint">This reminder holds space on your board. Add an approved course to earn a match.</p><form id="booking-form" data-college="${college}" data-area="${areaId}" data-index="${index ?? ""}"><label for="reserve-term">Quarter</label><select id="reserve-term" class="field">${options}</select><label for="reserve-note">Course or reminder (optional)</label><input class="field" maxlength="140" id="reserve-note" value="${escape(r?.note || "")}"><div class="btns"><button class="primary">Save reservation</button>${r ? `<button type="button" data-delete-booking="${index}">Remove reservation</button>` : ""}</div></form>`,
+  );
+}
 function settings() {
   openDialog(
-    `<h2>Plan settings</h2><form id="settings"><label for="start">First fall quarter</label><input class="field" id="start" type="number" min="2000" max="2100" value="${plan.start}" required><label for="length">Academic years</label><input class="field" id="length" type="number" min="1" max="8" value="${plan.years}" required><p class="hint">Changing the start year shifts all planned quarters together.</p><button class="primary">Save settings</button></form><div class="sep"><h3>Example plans</h3><p class="hint">Replace this board with a four-year major example or an empty plan. You can undo this change.</p><div class="btns"><button data-action="example">Load full example</button><button data-action="empty">Start empty</button></div></div>`,
+    `<h2>Plan settings</h2><form id="settings"><label for="start">First fall quarter</label><input class="field" id="start" type="number" min="2000" max="2100" value="${plan.start}" required><label for="length">Academic years</label><input class="field" id="length" type="number" min="1" max="8" value="${plan.years}" required><p class="hint">Changing the start year shifts all planned quarters together.</p><button class="primary">Save settings</button></form><div class="sep"><h3>Example plans</h3><p class="hint">Replace this board, including GE reservations, with a four-year ${escape(majorFor(plan).name)} example or an empty plan. You can undo this change.</p><div class="btns"><button data-action="example">Load full example</button><button data-action="empty">Start empty</button></div></div>`,
   );
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (d.preview) {
+    previewCollege = d.preview;
+    comparing = false;
+    render();
+    $("#workspace").scrollIntoView({ block: "start" });
+    return;
+  }
+  if (d.useCollege) {
+    changeProfile("college", d.useCollege);
+    return;
+  }
+  if (d.reserve) {
+    reserveDialog(d.reserve);
+    return;
+  }
+  if (d.booking !== undefined) {
+    const i = Number(d.booking);
+    reserveDialog(plan.reservations[i].area, i);
+    return;
+  }
+  if (d.deleteBooking !== undefined) {
+    undo = structuredClone(plan);
+    plan.reservations.splice(Number(d.deleteBooking), 1);
+    dialog.close();
+    save("Reservation removed.");
+    return;
+  }
   if (d.view) {
     view = d.view;
     render();
     return;
   }
   if (d.year !== undefined) {
+    view = "board";
     year = Number(d.year);
     render();
     return;
@@ -321,6 +448,14 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (d.action) {
+    case "explore":
+    case "compare":
+      view = "college";
+      comparing = true;
+      previewCollege = "";
+      render();
+      $("#workspace").scrollIntoView({ block: "start" });
+      break;
     case "settings":
       settings();
       break;
@@ -339,8 +474,12 @@ document.addEventListener("click", (e) => {
       undo = structuredClone(plan);
       plan =
         d.action === "example"
-          ? { ...sample(true), start: plan.start }
-          : { ...plan, entries: {} };
+          ? {
+              ...sample(true, plan.major),
+              start: plan.start,
+              college: plan.college,
+            }
+          : { ...plan, entries: {}, reservations: [] };
       year = 0;
       dialog.close();
       save(
@@ -357,18 +496,41 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "picksearch") fillPicker(e.target.value);
 });
 document.addEventListener("change", (e) => {
+  if (["major", "college"].includes(e.target.id))
+    changeProfile(e.target.id, e.target.value);
   if (e.target.id === "filter") {
     filter = e.target.value;
     updateLibrary();
   }
 });
 document.addEventListener("submit", (e) => {
+  if (e.target.id === "booking-form") {
+    e.preventDefault();
+    const f = e.target;
+    const r = {
+      college: f.dataset.college,
+      area: f.dataset.area,
+      term: Number($("#reserve-term").value),
+      note: $("#reserve-note").value.trim(),
+    };
+    undo = structuredClone(plan);
+    if (f.dataset.index === "") plan.reservations.push(r);
+    else plan.reservations[Number(f.dataset.index)] = r;
+    dialog.close();
+    save("GE time reserved in " + term(r.term) + ".");
+    return;
+  }
   if (e.target.id !== "settings") return;
   e.preventDefault();
   const years = Number($("#length").value);
-  if (Object.values(plan.entries).some((q) => q >= years * 3)) {
+  if (
+    [
+      ...Object.values(plan.entries),
+      ...plan.reservations.map((r) => r.term),
+    ].some((q) => q >= years * 3)
+  ) {
     $("#length").setCustomValidity(
-      "Move courses out of later years before shortening the plan.",
+      "Move courses or GE reservations out of later years before shortening the plan.",
     );
     $("#length").reportValidity();
     $("#length").setCustomValidity("");

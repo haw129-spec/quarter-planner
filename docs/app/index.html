@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#123f3b" />
-    <title>Quarterline · Data Science quarter planner</title>
+    <title>Quarterline · UC San Diego quarter planner</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
@@ -17,7 +17,8 @@
         >
         <nav aria-label="Workspace">
           <button data-view="board">Quarter plan</button
-          ><button data-view="audit">Requirements</button
+          ><button data-view="audit">Major audit</button
+          ><button data-view="college">College GE</button
           ><button data-view="credit">Prior credit</button>
         </nav>
         <a class="guide" href="../">Project guide</a>
@@ -26,22 +27,26 @@
     <main class="shell">
       <section class="hero">
         <canvas id="terrain" aria-hidden="true"></canvas>
+        <div class="trail" id="trail" aria-label="Jump to academic year"></div>
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="tinyline"></span>UC SAN DIEGO
-            <span class="slash">/</span> DATA SCIENCE B.S.
+            <span class="slash">/</span> 2026–27 CATALOG
           </div>
           <h1>Quarter planner</h1>
-          <p>Map your courses from your first quarter to capstone.</p>
+          <p>See how your courses fit your major and college.</p>
         </div>
       </section>
+      <div class="profilebar">
+        <label>Major<select id="major"></select></label
+        ><label>Undergraduate college<select id="college"></select></label
+        ><button data-action="explore">Explore colleges</button>
+      </div>
       <div class="metrics" id="metrics"></div>
       <div id="workspace"></div>
       <footer>
         <span>Quarterline <b>·</b> DSC 190 final project</span
-        ><a href="https://catalog.ucsd.edu/curric/DSC-ug.html"
-          >UCSD 2026–27 catalog</a
-        >
+        ><a href="https://catalog.ucsd.edu/">UCSD 2026–27 catalog</a>
       </footer>
     </main>
     <dialog id="dialog"><div id="dialog-body"></div></dialog>

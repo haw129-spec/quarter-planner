@@ -1,4 +1,6 @@
-import { COURSES } from "./catalog.js";
+import { COURSES } from "./programs.js";
+import { COLLEGES, MAJORS, canonical, majorFor } from "./programs.js";
+import { matchCourses } from "./matching.js";
 
 export const byId = new Map(COURSES.map((course) => [course.id, course]));
 export const GROUPS = [
@@ -66,8 +68,8 @@ export function termName(start, term) {
     (start + Math.floor((term + 2) / 3))
   );
 }
-export function sample(full = false) {
-  const years = [
+export function sample(full = false, major = "dsc") {
+  const years = MAJORS[major].example ?? [
     ["DSC 10", "MATH 20A", "COGS 9"],
     ["DSC 20", "MATH 20B"],
     ["DSC 30", "MATH 20C", "MATH 18"],
@@ -83,6 +85,9 @@ export function sample(full = false) {
   ];
   return {
     version: 1,
+    major,
+    college: "",
+    reservations: [],
     start: 2026,
     years: 4,
     entries: Object.fromEntries(
@@ -95,6 +100,22 @@ export function sample(full = false) {
 export function validPlan(p) {
   return (
     p?.version === 1 &&
+    (p.major === undefined || Object.hasOwn(MAJORS, p.major)) &&
+    (p.college === undefined ||
+      p.college === "" ||
+      Object.hasOwn(COLLEGES, p.college)) &&
+    (p.reservations === undefined ||
+      (Array.isArray(p.reservations) &&
+        p.reservations.every(
+          (r) =>
+            r &&
+            Object.hasOwn(COLLEGES, r.college) &&
+            COLLEGES[r.college].areas.some((a) => a.id === r.area) &&
+            typeof r.note === "string" &&
+            Number.isInteger(r.term) &&
+            r.term >= 0 &&
+            r.term < p.years * 3,
+        ))) &&
     Number.isInteger(p.start) &&
     p.start >= 2000 &&
     p.start <= 2100 &&
@@ -113,20 +134,89 @@ export function validPlan(p) {
 function alternatives(slot) {
   return Array.isArray(slot) ? slot : [slot];
 }
-function canonical(id) {
-  if (byId.has(id)) return id;
-  return COURSES.find((c) => c.aliases?.includes(id))?.id ?? id;
-}
 export function conflicts(plan, id) {
   const q = plan.entries[id];
   if (q === -1 || q === undefined) return [];
-  return byId
-    .get(id)
-    .requires.filter(
-      (group) => !group.some((alt) => plan.entries[canonical(alt)] < q),
+  const c = byId.get(id);
+  const missing = c.requires.filter(
+    (group) => !group.some((alt) => plan.entries[canonical(alt)] < q),
+  );
+  if (c.minimumPrior) {
+    const { options, count } = c.minimumPrior;
+    if (
+      options.filter((code) => plan.entries[canonical(code)] < q).length < count
+    )
+      missing.push([`${count} of ${options.join(", ")}`]);
+  }
+  return missing;
+}
+const extraElectives = new Set([
+  "ECON 120C",
+  "MGT 103",
+  "MGT 153",
+  "COGS 109",
+  "PHIL 174",
+  "PSYC 106",
+  "SIO 132",
+  "BICD 100",
+  "BIEB 174",
+]);
+const isDataElective = (c) =>
+  c.group === "Electives" || extraElectives.has(c.id);
+export function majorOptions(plan) {
+  if (majorFor(plan).groups)
+    return new Set(
+      majorFor(plan)
+        .groups.flatMap((g) => g.slots.flat())
+        .map(canonical),
     );
+  return new Set(
+    [
+      ...Object.values(slots).flat(2),
+      ...domains.flatMap(([, sequence]) => sequence.flat()),
+      ...COURSES.filter(isDataElective).map((c) => c.id),
+    ].map(canonical),
+  );
+}
+export function majorTargets(plan) {
+  const major = majorFor(plan);
+  return major.groups
+    ? Object.fromEntries(
+        major.groups.map((g) => [g.key, g.units ?? g.slots.length * 4]),
+      )
+    : targets;
+}
+function addedMajorAudit(plan, groups) {
+  const areas = groups.flatMap((g) =>
+    g.slots.map((options, index) => ({
+      id: g.key + ":" + index,
+      need: 1,
+      options: [...new Set(options.map(canonical))],
+    })),
+  );
+  const hits = matchCourses(areas, new Set(Object.keys(plan.entries)));
+  return Object.fromEntries(
+    groups.map((g) => {
+      const items = g.slots.map((options, i) => ({
+        label: options.join(" or "),
+        hit: hits.get(g.key + ":" + i)[0],
+      }));
+      return [
+        g.key,
+        {
+          items,
+          units: items.reduce(
+            (sum, item) => sum + (item.hit ? byId.get(item.hit).units : 0),
+            0,
+          ),
+        },
+      ];
+    }),
+  );
 }
 export function audit(plan) {
+  if (majorFor(plan).groups)
+    return addedMajorAudit(plan, majorFor(plan).groups);
   const has = (id) => Object.hasOwn(plan.entries, canonical(id));
   const match = (slot) => {
     const ids = [...new Set(alternatives(slot).map(canonical))];
@@ -145,7 +235,7 @@ export function audit(plan) {
     ...sequences.reduce((best, seq) => (seq.units > best.units ? seq : best)),
     sequences,
   };
-  const electives = COURSES.filter((c) => c.group === "Electives" && has(c.id));
+  const electives = COURSES.filter((c) => isDataElective(c) && has(c.id));
   result.Electives = {
     items: electives.map((c) => ({ label: c.id, hit: c.id })),
     units: Math.min(

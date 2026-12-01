@@ -50,12 +50,7 @@ export function drawTerrain(canvas) {
         }
       ctx.stroke();
     }
-    const stops = [
-      [0.22, 0.73],
-      [0.39, 0.46],
-      [0.59, 0.62],
-      [0.78, 0.3],
-    ];
+    const stops = trailStops(Number(canvas.dataset.years || 4));
     ctx.strokeStyle = "#d5e6ac";
     ctx.lineWidth = 1.4;
     ctx.setLineDash([4, 5]);
@@ -75,4 +70,15 @@ export function drawTerrain(canvas) {
     }
   };
   new ResizeObserver(paint).observe(canvas);
+  new MutationObserver(paint).observe(canvas, {
+    attributes: true,
+    attributeFilter: ["data-years"],
+  });
+}
+
+export function trailStops(count) {
+  return Array.from({ length: count }, (_, i) => [
+    count === 1 ? 0.55 : 0.2 + (0.65 * i) / (count - 1),
+    0.72 - (0.36 * i) / Math.max(1, count - 1) - (i % 2) * 0.14,
+  ]);
 }
