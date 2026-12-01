@@ -2,6 +2,7 @@ import { COURSES as DSC_COURSES } from "./catalog.js";
 import { ADDITIONAL_MAJORS, MAJOR_COURSES } from "./majors.js";
 import { WEST, WEST_COURSES } from "./colleges-west.js";
 import { EAST, EAST_COURSES } from "./colleges-east.js";
+import { EXAMPLE_COURSES, advisingRoute } from "./example-courses.js";
 import { matchCourses } from "./matching.js";
 
 export const MAJORS = {
@@ -21,6 +22,7 @@ for (const c of [
   ...MAJOR_COURSES,
   ...WEST_COURSES,
   ...EAST_COURSES,
+  ...EXAMPLE_COURSES,
 ]) {
   if (aliases.has(c.id)) continue;
   COURSES.push(c);
@@ -47,7 +49,15 @@ export function collegeAudit(plan, college = plan.college) {
       .map(([id]) => id),
   );
   const hits = matchCourses(areas, eligible);
-  return areas.map((a) => ({ ...a, hits: hits.get(a.id) }));
+  const route = advisingRoute(college, plan.major);
+  const used = new Set([...hits.values()].flat());
+  return areas.map((a) => ({
+    ...a,
+    hits: hits.get(a.id),
+    pending: (route[a.id] || [])
+      .filter((id) => eligible.has(id) && !used.has(id))
+      .slice(0, a.need - hits.get(a.id).length),
+  }));
 }
 export function collegeTotals(areas) {
   return {

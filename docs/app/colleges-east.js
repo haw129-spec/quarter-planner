@@ -238,6 +238,7 @@ export const EAST = {
     source: "https://roosevelt.ucsd.edu/academics/gen-ed/",
     sources: [
       "https://roosevelt.ucsd.edu/academics/gen-ed/udw/UDW_GE.html",
+      "https://roosevelt.ucsd.edu/academics/gen-ed/all-regions/europe.html",
       "https://catalog.ucsd.edu/courses/MMW.html",
     ],
     notes:

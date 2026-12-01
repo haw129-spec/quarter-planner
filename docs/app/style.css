@@ -1155,3 +1155,40 @@ dialog label {
     transition: none;
   }
 }
+
+.profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.profile-actions button {
+  margin: 0;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .profilebar {
+    flex-wrap: wrap;
+  }
+  .profile-actions {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 570px) {
+  .profile-actions {
+    width: 100%;
+    margin: 0;
+  }
+  .profile-actions .primary {
+    flex: 1;
+    min-height: 40px;
+  }
+}
+
+.ge-mark {
+  display: inline-block;
+  margin-left: 0.3rem;
+  font-size: 0.75rem;
+  color: #40634e;
+  font-weight: 600;
+}

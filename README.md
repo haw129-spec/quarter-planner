@@ -23,7 +23,7 @@ The planner models the 2026–27 Data Science B.S. (112 major units), Business D
 
 ## Try it
 
-Move DSC 20 onto DSC 10's fall quarter. The board names the missing earlier prerequisite. Choose Undo or move DSC 20 back to winter. Under Plan settings, load the full example to inspect a four-year major plan. Open College GE to preview what your courses cover at Sixth and Seventh. Switch the major selector to compare the same board against Economics B.A.
+Move DSC 20 onto DSC 10's fall quarter. The board names the missing earlier prerequisite. Choose Undo or move DSC 20 back to winter. Choose a college and select **Load full example** beside the program selectors to schedule major coursework and first-year college GEs together. The board marks courses requiring advising confirmation, and Undo restores the previous plan. Open College GE to preview what your courses cover at Sixth and Seventh. Switch the major selector to compare the same board against Economics B.A.
 
 ## Development
 
