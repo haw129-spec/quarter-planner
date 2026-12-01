@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Quarterline · Project guide</title>
+    <link rel="stylesheet" href="app/style.css" />
+    <style>
+      .guidepage {
+        max-width: 960px;
+        margin: auto;
+        padding: 32px 20px;
+      }
+      .guidepage h1 {
+        font:
+          500 clamp(2.4rem, 5vw, 4.2rem) / 1.08 Georgia,
+          serif;
+        letter-spacing: -0.055em;
+        margin: 14px 0;
+        color: #193e35;
+      }
+      .guidepage p,
+      .guidepage li {
+        line-height: 1.65;
+        max-width: 760px;
+      }
+      .guidepage h2 {
+        margin: 34px 0 10px;
+      }
+      .guidepage figure {
+        margin: 24px 0;
+      }
+      .guidepage img {
+        display: block;
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid #cedbd3;
+      }
+      .guidepage figcaption {
+        font-size: 0.88rem;
+        margin-top: 8px;
+        color: #4d6559;
+      }
+      .guidepage li {
+        margin: 9px 0;
+      }
+      .launch {
+        display: inline-block;
+        background: #155c50;
+        color: white;
+        text-decoration: none;
+        border-radius: 7px;
+        padding: 10px 16px;
+        font-weight: 650;
+      }
+      .guidepage .btns {
+        gap: 20px;
+      }
+      .guidepage .overline {
+        color: #456b5c;
+        margin-top: 10px;
+      }
+      .guidepage details {
+        margin: 18px 0;
+        padding: 14px;
+        background: #fff;
+        border: 1px solid #dce2dd;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topinner">
+        <a class="brand" href="./"
+          ><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span
+          >Quarterline</a
+        ><a class="guide" href="app/">Open planner</a>
+      </div>
+    </header>
+    <main class="guidepage">
+      <p class="overline">DSC 190 · FALL 2026</p>
+      <h1>A quarter plan for the<br />Data Science B.S.</h1>
+      <p>
+        Moving one course can delay a whole sequence. Quarterline puts UC San
+        Diego’s course prerequisites and major requirements on the same board so
+        you can see what changes before registration.
+      </p>
+      <div class="btns">
+        <a class="launch" href="app/">Open the planner</a
+        ><a href="https://github.com/haw129-spec/quarter-planner"
+          >View source on GitHub</a
+        >
+      </div>
+      <figure>
+        <a href="images/quarter-board.png"
+          ><img
+            src="images/quarter-board.png"
+            alt="Year one board showing DSC 10 in fall, DSC 20 in winter and DSC 30 in spring, alongside the course library."
+        /></a>
+        <figcaption>
+          The starter plan places eight courses across three quarters. Each
+          column shows its course load in units.
+        </figcaption>
+      </figure>
+      <h2>Try a prerequisite check</h2>
+      <ol>
+        <li>
+          Open the planner. In the starter board, drag
+          <strong>DSC 20</strong> from Winter 2027 to Fall 2026. On a phone or
+          keyboard, select the course, choose the fall quarter, and save its
+          placement.
+        </li>
+        <li>
+          DSC 20 now shares a quarter with DSC 10. The board flags DSC 20 and
+          names the prerequisite it needs in an earlier quarter. Move DSC 20
+          back to winter or choose <strong>Undo</strong> to clear the conflict.
+        </li>
+        <li>
+          Open <strong>Prior credit</strong> to enter a completed UCSD course or
+          an officially recognized equivalent. A course moved there becomes
+          available as a prerequisite in every planned quarter.
+        </li>
+      </ol>
+      <h2>Build toward the capstone</h2>
+      <p>
+        Under <strong>Plan settings</strong>, choose your first fall and number
+        of academic years. Start empty, keep the starter board, or load the full
+        four-year example. Search the course library by code, alias, or title.
+        Use <strong>Add course</strong> in a quarter to place a course directly
+        there.
+      </p>
+      <p>
+        In the full example, open Year 4 to see DSC 180A followed by DSC 180B.
+        Then open <strong>Requirements</strong> and expand Subject domain. BILD
+        1 and BILD 3 fill the science sequence. Remove BILD 3 and add ECON 1 to
+        the same quarter. Both courses carry four units, but the domain total
+        stays at four because they belong to different sequences.
+      </p>
+      <figure>
+        <a href="images/requirements.png"
+          ><img
+            loading="lazy"
+            src="images/requirements.png"
+            alt="The requirements view shows 112 projected major units and expands the five possible subject-domain sequences."
+        /></a>
+        <figcaption>
+          The full example covers the 112 major units. The domain check credits
+          the most complete two-course sequence.
+        </figcaption>
+      </figure>
+      <h2>What the planner checks</h2>
+      <p>
+        The 2026–27 model includes 76 course records, all core alternatives,
+        five subject-domain sequences, and 18 elective choices. Prior and
+        planned courses count toward projected coverage. Course-order checks run
+        separately, so you can see both what your plan covers and where its
+        timing needs work. Select any course to read additional enrollment
+        conditions.
+      </p>
+      <p>
+        The board uses fall, winter, and spring quarters. Confirm seasonal
+        availability, placement, transfer credit, grades, overlapping-credit
+        restrictions, and petitions with UCSD. College GE, university graduation
+        requirements, and the complete elective catalog are outside this
+        major-only audit. A plan is saved in this browser on this device.
+      </p>
+      <ul>
+        <li>
+          <a href="https://catalog.ucsd.edu/curric/DSC-ug.html"
+            >UCSD Data Science B.S. curriculum</a
+          >
+        </li>
+        <li>
+          <a href="https://catalog.ucsd.edu/courses/DSC.html"
+            >UCSD Data Science course descriptions</a
+          >
+        </li>
+        <li>
+          <a
+            href="https://datascience.ucsd.edu/current-students/major-requirements/"
+            >HDSI major requirements and domain sequences</a
+          >
+        </li>
+        <li>
+          <a
+            href="https://datascience.ucsd.edu/current-students/course-descriptions-and-prerequisites/"
+            >HDSI course descriptions and prerequisite guidance</a
+          >
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>
