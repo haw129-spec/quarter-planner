@@ -1,6 +1,6 @@
 # Quarterline
 
-A quarter planner for students pursuing UC San Diego’s Data Science B.S. Move courses between quarters to see prerequisite conflicts and track the six parts of the 112-unit major. This DSC 190 final project runs entirely in the browser and stores plans on the device.
+Plan UC San Diego’s Data Science B.S., Business Data Science B.S., or Economics B.A. on a drag-and-drop quarter board. Preview the same schedule against all eight undergraduate colleges, track first-year GE matches, and reserve time for courses that need advising. This DSC 190 final project runs entirely in the browser and stores plans on the device.
 
 ## Run locally
 
@@ -8,8 +8,11 @@ From the repository root, run `python3 -m http.server 8000 --directory docs`. Op
 
 ## Academic scope
 
-The planner uses the 2026–27 catalog. The course library includes the required sequences, core alternatives, and a selection of approved electives and supporting courses. The audit projects major coverage from the courses entered. Students should confirm grades, transfer equivalencies, placement, offerings, college requirements, and university graduation requirements with their degree audit and advisor.
+The planner models the 2026–27 Data Science B.S. (112 major units), Business Data Science B.S. (96), and Economics B.A. (68). Each major has a full example. All eight colleges have first-year GE profiles with official sources, named writing sequences, and selected breadth courses. College-specific matching honors course counts and department restrictions where applicable. Tentative reservations carry zero credit. Individual advising covers transfer-entry rules, placement, petitions, and university-wide graduation eligibility.
 
+- [UCSD college curricula](https://catalog.ucsd.edu/undergraduate/colleges/)
+- [Business Data Science B.S.](https://datascience.ucsd.edu/current-students/business-major-requirements/)
+- [Economics B.A.](https://economics.ucsd.edu/undergraduate-program/major-minor-requirements/economics-major-ba.html)
 - [UCSD Data Science B.S. requirements](https://catalog.ucsd.edu/curric/DSC-ug.html)
 - [UCSD Data Science course descriptions](https://catalog.ucsd.edu/courses/DSC.html)
 - [HDSI major requirements and domain sequences](https://datascience.ucsd.edu/current-students/major-requirements/)
@@ -20,8 +23,8 @@ The planner uses the 2026–27 catalog. The course library includes the required
 
 ## Try it
 
-Move DSC 20 onto DSC 10's fall quarter. The board names the missing earlier prerequisite. Choose Undo or move DSC 20 back to winter. Under Plan settings, load the full example to inspect a four-year major plan. In Requirements, expand Subject domain to see which two-course sequences are covered.
+Move DSC 20 onto DSC 10's fall quarter. The board names the missing earlier prerequisite. Choose Undo or move DSC 20 back to winter. Under Plan settings, load the full example to inspect a four-year major plan. Open College GE to preview what your courses cover at Sixth and Seventh. Switch the major selector to compare the same board against Economics B.A.
 
 ## Development
 
-The static app lives in `docs/app/`. Course records and enrollment notes are in `catalog.js`, the major audit and term rules are in `model.js`, and `app.js` connects them to the board. The guide and screenshots are published from `docs/` on the main branch. Run the model regression checks with `node --test` (Node 20 or newer).
+The static app lives in `docs/app/`. Course data and sources live in `catalog.js`, `majors.js`, and the two `colleges-*.js` files. The major audit and term rules are in `model.js`. The slot matcher in `matching.js` assigns distinct eligible courses, with optional per-department limits. `app.js` connects the model to the board. The guide and screenshots are published from `docs/` on the main branch. Run the model regression checks with `node --test` (Node 20 or newer).
