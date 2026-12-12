@@ -25,7 +25,7 @@ The planner models the 2026–27 Data Science B.S. (112 major units), Business D
 
 Turn on **Include summer sessions** above the board to place courses or GE reservations in Summer Session I or II. Check offerings in the [UCSD Summer Session schedule](https://summersession.ucsd.edu/).
 
-Move DSC 20 onto DSC 10's fall quarter. The board names the missing earlier prerequisite. Choose Undo or move DSC 20 back to winter. Choose a college and select **Load full example** beside the program selectors to schedule major coursework and first-year college GEs together. The board marks courses requiring advising confirmation, and Undo restores the previous plan. Open College GE to preview what your courses cover at Sixth and Seventh. Switch the major selector to compare the same board against Economics B.A.
+Move DSC 20 onto DSC 10's fall quarter. The board names the missing earlier prerequisite. Choose Undo or move DSC 20 back to winter. Choose a college and select **Load full example** beside the program selectors to schedule major coursework and first-year college GEs together. The board marks courses requiring advising confirmation, and Undo restores the previous plan. Open College GE to preview what your courses cover at Sixth and Seventh. Changing the major automatically loads its full example with the selected college, starting year, and summer setting. Sixth College is the sample college when none is selected. Use Undo to restore the previous board.
 
 ## Development
 

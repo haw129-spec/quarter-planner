@@ -373,18 +373,16 @@ function changeProfile(field, value) {
     render();
     return;
   }
+  if (field === "major") {
+    loadExample(plan.college || "sixth", value, !plan.college);
+    return;
+  }
   undo = structuredClone(plan);
-  plan[field] = value;
+  plan.college = value;
   previewCollege = "";
   comparing = false;
   filter = "My program";
-  save(
-    "Plan recalculated for " +
-      (field === "major"
-        ? MAJORS[value].name
-        : COLLEGES[value]?.name || "major courses only") +
-      ".",
-  );
+  save(value ? `College GE audit updated for ${COLLEGES[value].name}.` : "Showing major requirements only.");
 }
 function reserveDialog(areaId, index = null) {
   const r = index === null ? null : plan.reservations[index],
@@ -400,21 +398,20 @@ function reserveDialog(areaId, index = null) {
     `<h2>Reserve a GE slot</h2><p>${escape(COLLEGES[college].name)} · ${escape(area?.label || areaId)}</p><p class="hint">This reminder holds space on your board. Add an approved course to earn a match.</p><form id="booking-form" data-college="${college}" data-area="${areaId}" data-index="${index ?? ""}"><label for="reserve-term">Quarter</label><select id="reserve-term" class="field">${options}</select><label for="reserve-note">Course or reminder (optional)</label><input class="field" maxlength="140" id="reserve-note" value="${escape(r?.note || "")}"><div class="btns"><button class="primary">Save reservation</button>${r ? `<button type="button" data-delete-booking="${index}">Remove reservation</button>` : ""}</div></form>`,
   );
 }
-function loadExample(college) {
-  const example = fullExample(plan.major, college, plan.start, plan.summer);
+function loadExample(college, major = plan.major, defaultCollege = false) {
+  const example = fullExample(major, college, plan.start, plan.summer);
   undo = structuredClone(plan);
   plan = example;
+  filter = "My program";
+  query = "";
   year = 0;
   view = "board";
   previewCollege = "";
   comparing = false;
   if (dialog.open) dialog.close();
   save(
-    "Loaded " +
-      majorFor(plan).name +
-      " with " +
-      COLLEGES[college].name +
-      " GEs.",
+    `${majorFor(plan).name} example loaded with ${COLLEGES[college].name} GEs.` +
+      (defaultCollege ? " Sixth is the example college because none was selected." : ""),
   );
 }
 function settings() {

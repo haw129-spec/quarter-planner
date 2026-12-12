@@ -620,6 +620,8 @@ dialog label {
   padding-top: 9px;
 }
 #notice {
+  width: max-content;
+  max-width: calc(100% - 24px);
   position: fixed;
   bottom: 15px;
   left: 50%;
@@ -636,6 +638,8 @@ dialog label {
   display: none;
 }
 #notice button {
+  background: white;
+  color: #173f37;
   margin-left: 10px;
 }
 .option {
