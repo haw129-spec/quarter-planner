@@ -1,6 +1,6 @@
 # Quarterline
 
-Plan UC San Diego’s Data Science B.S., Business Data Science B.S., or Economics B.A. on a drag-and-drop quarter board. Preview the same schedule against all eight undergraduate colleges, track first-year GE matches, and reserve time for courses that need advising. This DSC 190 final project runs entirely in the browser and stores plans on the device.
+Plan UC San Diego’s Data Science B.S., Business Data Science B.S., Economics B.A., or Business Economics B.S. on a drag-and-drop quarter board. Preview the same schedule against all eight undergraduate colleges, track first-year GE matches, and reserve time for courses that need advising. This DSC 190 final project runs entirely in the browser and stores plans on the device.
 
 ## Run locally
 
@@ -8,7 +8,7 @@ From the repository root, run `python3 -m http.server 8000 --directory docs`. Op
 
 ## Academic scope
 
-The planner models the 2026–27 Data Science B.S. (112 major units), Business Data Science B.S. (96), and Economics B.A. (68). Each major has a full example. All eight colleges have first-year GE profiles with official sources, named writing sequences, and selected breadth courses. College-specific matching honors course counts and department restrictions where applicable. Tentative reservations carry zero credit. Individual advising covers transfer-entry rules, placement, petitions, and university-wide graduation eligibility.
+The planner models the 2026–27 Data Science B.S. (112 major units), Business Data Science B.S. (96), Economics B.A. (68), and Business Economics B.S. (88 on the MGT 45 route). Each major has a full example. All eight colleges have first-year GE profiles with official sources, named writing sequences, and selected breadth courses. College-specific matching honors course counts and department restrictions where applicable. Tentative reservations carry zero credit. Individual advising covers transfer-entry rules, placement, petitions, and university-wide graduation eligibility.
 
 - [UCSD college curricula](https://catalog.ucsd.edu/undergraduate/colleges/)
 - [Business Data Science B.S.](https://datascience.ucsd.edu/current-students/business-major-requirements/)
@@ -22,6 +22,8 @@ The planner models the 2026–27 Data Science B.S. (112 major units), Business D
 [Open the planner](https://haw129-spec.github.io/quarter-planner/app/) or [read the illustrated project guide](https://haw129-spec.github.io/quarter-planner/). No login is required.
 
 ## Try it
+
+Turn on **Include summer sessions** above the board to place courses or GE reservations in Summer Session I or II. Check offerings in the [UCSD Summer Session schedule](https://summersession.ucsd.edu/).
 
 Move DSC 20 onto DSC 10's fall quarter. The board names the missing earlier prerequisite. Choose Undo or move DSC 20 back to winter. Choose a college and select **Load full example** beside the program selectors to schedule major coursework and first-year college GEs together. The board marks courses requiring advising confirmation, and Undo restores the previous plan. Open College GE to preview what your courses cover at Sixth and Seventh. Switch the major selector to compare the same board against Economics B.A.
 

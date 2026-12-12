@@ -60,12 +60,42 @@ export const targets = {
   Capstone: 8,
   Electives: 20,
 };
+// Existing plans use three integer quarter IDs per year. Intermediate IDs keep
+// both summer sessions chronologically ordered without renumbering saved courses.
+const seasons = [
+  "Fall",
+  "Winter",
+  "Spring",
+  "Summer Session I",
+  "Summer Session II",
+];
+const regularOffsets = [0, 1, 2],
+  summerOffsets = [...regularOffsets, 2.25, 2.5];
+export function yearTerms(year, summer = false) {
+  return (summer ? summerOffsets : regularOffsets).map(
+    (offset) => year * 3 + offset,
+  );
+}
+export function planTerms(plan) {
+  return Array.from({ length: plan.years }, (_, y) =>
+    yearTerms(y, plan.summer),
+  ).flat();
+}
 export function termName(start, term) {
   if (term === -1) return "Prior credit";
+  const offset = term % 3;
   return (
-    ["Fall", "Winter", "Spring"][term % 3] +
+    seasons[summerOffsets.indexOf(offset)] +
     " " +
-    (start + Math.floor((term + 2) / 3))
+    (start + Math.floor(term / 3) + (offset === 0 ? 0 : 1))
+  );
+}
+function validTerm(q, p) {
+  return (
+    typeof q === "number" &&
+    q >= 0 &&
+    q < p.years * 3 &&
+    (p.summer ? summerOffsets : regularOffsets).includes(q % 3)
   );
 }
 export function sample(full = false, major = "dsc") {
@@ -100,6 +130,7 @@ export function sample(full = false, major = "dsc") {
 export function validPlan(p) {
   return (
     p?.version === 1 &&
+    (p.summer === undefined || typeof p.summer === "boolean") &&
     (p.major === undefined || Object.hasOwn(MAJORS, p.major)) &&
     (p.college === undefined ||
       p.college === "" ||
@@ -112,9 +143,7 @@ export function validPlan(p) {
             Object.hasOwn(COLLEGES, r.college) &&
             COLLEGES[r.college].areas.some((a) => a.id === r.area) &&
             typeof r.note === "string" &&
-            Number.isInteger(r.term) &&
-            r.term >= 0 &&
-            r.term < p.years * 3,
+            validTerm(r.term, p),
         ))) &&
     Number.isInteger(p.start) &&
     p.start >= 2000 &&
@@ -126,8 +155,7 @@ export function validPlan(p) {
     typeof p.entries === "object" &&
     !Array.isArray(p.entries) &&
     Object.entries(p.entries).every(
-      ([id, q]) =>
-        byId.has(id) && Number.isInteger(q) && q >= -1 && q < p.years * 3,
+      ([id, q]) => byId.has(id) && (q === -1 || validTerm(q, p)),
     )
   );
 }
@@ -167,7 +195,10 @@ export function majorOptions(plan) {
   if (majorFor(plan).groups)
     return new Set(
       majorFor(plan)
-        .groups.flatMap((g) => g.slots.flat())
+        .groups.flatMap((g) => [
+          ...g.slots.flat(),
+          ...Object.values(g.bundleAlternatives || {}).flat(2),
+        ])
         .map(canonical),
     );
   return new Set(
@@ -197,18 +228,25 @@ function addedMajorAudit(plan, groups) {
   const hits = matchCourses(areas, new Set(Object.keys(plan.entries)));
   return Object.fromEntries(
     groups.map((g) => {
-      const items = g.slots.map((options, i) => ({
-        label: options.join(" or "),
-        hit: hits.get(g.key + ":" + i)[0],
-      }));
+      const items = g.slots.map((options, i) => {
+        const bundles = g.bundleAlternatives?.[i] || [];
+        const matched = hits.get(g.key + ":" + i)[0];
+        const bundle = bundles.find((ids) =>
+          ids.every((id) => Object.hasOwn(plan.entries, canonical(id))),
+        );
+        return {
+          label: [...options, ...bundles.map((ids) => ids.join(" + "))].join(
+            " or ",
+          ),
+          hit: matched || bundle?.join(" + "),
+          units: matched ? byId.get(matched).units : bundle ? 4 : 0,
+        };
+      });
       return [
         g.key,
         {
           items,
-          units: items.reduce(
-            (sum, item) => sum + (item.hit ? byId.get(item.hit).units : 0),
-            0,
-          ),
+          units: items.reduce((sum, item) => sum + item.units, 0),
         },
       ];
     }),

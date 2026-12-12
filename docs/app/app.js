@@ -19,6 +19,8 @@ import {
   audit,
   conflicts,
   termName,
+  yearTerms,
+  planTerms,
 } from "./model.js";
 import { fullExample } from "./examples.js";
 import { drawTerrain, trailStops } from "./terrain.js";
@@ -183,7 +185,7 @@ function metrics(result, bad) {
         : '<button class="textlink" data-action="explore">Choose a college</button>',
     ],
     ["Prerequisite conflicts", String(bad.length)],
-    ["Planning through", term(plan.years * 3 - 1)],
+    ["Planning through", term(planTerms(plan).at(-1))],
   ];
   $("#metrics").innerHTML = cells
     .map(
@@ -214,18 +216,21 @@ function board(bad) {
     for (const id of area.pending)
       geStatus.set(id, "GE · confirm with advising");
   }
-  const quarters = [0, 1, 2]
-    .map((i) => {
-      const q = year * 3 + i,
-        ids = entriesAt(q),
+  const summerUsed = [
+    ...Object.values(plan.entries),
+    ...plan.reservations.map((r) => r.term),
+  ].some((q) => !Number.isInteger(q));
+  const quarters = yearTerms(year, plan.summer)
+    .map((q, i) => {
+      const ids = entriesAt(q),
         units = ids.reduce((n, id) => n + byId.get(id).units, 0);
       const bookings = plan.reservations
         .map((r, index) => ({ ...r, index }))
         .filter((r) => r.term === q && r.college === plan.college);
-      return `<section class="quarter" data-drop="${q}" aria-label="${term(q)}"><div class="qtop"><h3 class="qtitle">${icon(["fall", "winter", "spring"][i])}${term(q)}</h3><p class="qmeta">${units} units · ${ids.length} course${ids.length === 1 ? "" : "s"}</p></div>${ids.map((id) => card(id, false, geStatus.get(id))).join("")}${bookings.map((r) => `<button class="ge-card" data-booking="${r.index}"><small>RESERVED GE SLOT</small><strong>${escape(collegeAreas(r.college).find((a) => a.id === r.area)?.label || r.area)}</strong>${r.note ? `<span>${escape(r.note)}</span>` : ""}</button>`).join("")}<button class="drop" data-pick="${q}">＋ Add course</button></section>`;
+      return `<section class="quarter" data-drop="${q}" aria-label="${term(q)}"><div class="qtop"><h3 class="qtitle">${icon(["fall", "winter", "spring", "spring", "spring"][i])}${term(q)}</h3><p class="qmeta">${units} units · ${ids.length} course${ids.length === 1 ? "" : "s"}</p></div>${ids.map((id) => card(id, false, geStatus.get(id))).join("")}${bookings.map((r) => `<button class="ge-card" data-booking="${r.index}"><small>RESERVED GE SLOT</small><strong>${escape(collegeAreas(r.college).find((a) => a.id === r.area)?.label || r.area)}</strong>${r.note ? `<span>${escape(r.note)}</span>` : ""}</button>`).join("")}<button class="drop" data-pick="${q}">＋ Add course</button></section>`;
     })
     .join("");
-  return `<div class="workspace-grid"><section><div class="heading"><h2>Quarter board</h2><button class="option" data-action="settings">${icon("sliders")} Plan settings</button></div><div class="yearbar"><div class="seg" aria-label="Academic year">${Array.from({ length: plan.years }, (_, i) => `<button data-year="${i}" aria-pressed="${i === year}" class="${i === year ? "selected" : ""}">Year ${i + 1}</button>`).join("")}</div><span class="range">${plan.start + year}–${plan.start + year + 1}</span></div><div class="quarters">${quarters}</div>${alerts(bad)}<p class="legendtext">Open a course to see prerequisites, placement rules, and enrollment notes.</p></section>${library()}</div>`;
+  return `<div class="workspace-grid"><section><div class="heading"><h2>Quarter board</h2><button class="option" data-action="settings">${icon("sliders")} Plan settings</button></div><div class="yearbar"><div class="seg" aria-label="Academic year">${Array.from({ length: plan.years }, (_, i) => `<button data-year="${i}" aria-pressed="${i === year}" class="${i === year ? "selected" : ""}">Year ${i + 1}</button>`).join("")}</div><span class="range">${plan.start + year}–${plan.start + year + 1}</span></div><div class="summer-control"><label><input id="summer-toggle" type="checkbox" ${plan.summer ? "checked" : ""} ${summerUsed ? "disabled" : ""}> Include summer sessions</label>${plan.summer?'<a href="https://summersession.ucsd.edu/" target="_blank" rel="noopener">Check summer offerings</a>':""}${summerUsed ? "<small>Move summer courses and reservations to hide these terms.</small>" : ""}</div><div class="quarters">${quarters}</div>${alerts(bad)}<p class="legendtext">Open a course to see prerequisites, placement rules, and enrollment notes.</p></section>${library()}</div>`;
 }
 function requirements(result) {
   const major = majorFor(plan),
@@ -327,10 +332,10 @@ function courseDialog(id, preselect = null) {
     ge.has(id) ? COLLEGES[plan.college].name + " GE option" : "",
   ].filter(Boolean);
   openDialog(
-    `<span class="tag ${colors[c.group]}">${id}</span><h2>${escape(c.title)}</h2><p class="muted">${escape(groupNames[c.group] || c.group)} · ${c.units} units</p>${fits.length ? `<p class="fit">${fits.map(escape).join(" · ")}</p>` : ""}${c.aliases.length ? "<p>Also listed as " + c.aliases.join(", ") + ".</p>" : ""}<p><b>Earlier coursework</b><br>${c.requires.length ? c.requires.map((g) => escape(g.join(" or "))).join("<br>") : "No course sequence checked."}</p>${capstoneRestricted(plan, id) ? '<p class="note">UCSD restricts this capstone to Data Science majors. Under your selected major, only prior credit can contribute to college GE coverage.</p>' : ""}${c.minimumPrior ? `<p>Also complete ${c.minimumPrior.count} of ${c.minimumPrior.options.join(", ")} in earlier quarters.</p>` : ""}${c.review ? '<p class="note">' + escape(c.review) + "</p>" : ""}<label for="destination">Place in</label><select class="field" id="destination">${Array.from(
-      { length: plan.years * 3 + 1 },
-      (_, i) => i - 1,
-    )
+    `<span class="tag ${colors[c.group]}">${id}</span><h2>${escape(c.title)}</h2><p class="muted">${escape(groupNames[c.group] || c.group)} · ${c.units} units</p>${fits.length ? `<p class="fit">${fits.map(escape).join(" · ")}</p>` : ""}${c.aliases.length ? "<p>Also listed as " + c.aliases.join(", ") + ".</p>" : ""}<p><b>Earlier coursework</b><br>${c.requires.length ? c.requires.map((g) => escape(g.join(" or "))).join("<br>") : "No course sequence checked."}</p>${capstoneRestricted(plan, id) ? '<p class="note">UCSD restricts this capstone to Data Science majors. Under your selected major, only prior credit can contribute to college GE coverage.</p>' : ""}${c.minimumPrior ? `<p>Also complete ${c.minimumPrior.count} of ${c.minimumPrior.options.join(", ")} in earlier quarters.</p>` : ""}${c.review ? '<p class="note">' + escape(c.review) + "</p>" : ""}<label for="destination">Place in</label><select class="field" id="destination">${[
+      -1,
+      ...planTerms(plan),
+    ]
       .map(
         (q) =>
           `<option value="${q}" ${q === choice ? "selected" : ""}>${term(q)}</option>`,
@@ -385,17 +390,18 @@ function reserveDialog(areaId, index = null) {
   const r = index === null ? null : plan.reservations[index],
     college = r?.college || plan.college;
   const area = collegeAreas(college).find((a) => a.id === areaId);
-  const options = Array.from(
-    { length: plan.years * 3 },
-    (_, q) =>
-      `<option value="${q}" ${q === (r?.term ?? year * 3) ? "selected" : ""}>${term(q)}</option>`,
-  ).join("");
+  const options = planTerms(plan)
+    .map(
+      (q) =>
+        `<option value="${q}" ${q === (r?.term ?? year * 3) ? "selected" : ""}>${term(q)}</option>`,
+    )
+    .join("");
   openDialog(
     `<h2>Reserve a GE slot</h2><p>${escape(COLLEGES[college].name)} · ${escape(area?.label || areaId)}</p><p class="hint">This reminder holds space on your board. Add an approved course to earn a match.</p><form id="booking-form" data-college="${college}" data-area="${areaId}" data-index="${index ?? ""}"><label for="reserve-term">Quarter</label><select id="reserve-term" class="field">${options}</select><label for="reserve-note">Course or reminder (optional)</label><input class="field" maxlength="140" id="reserve-note" value="${escape(r?.note || "")}"><div class="btns"><button class="primary">Save reservation</button>${r ? `<button type="button" data-delete-booking="${index}">Remove reservation</button>` : ""}</div></form>`,
   );
 }
 function loadExample(college) {
-  const example = fullExample(plan.major, college, plan.start);
+  const example = fullExample(plan.major, college, plan.start, plan.summer);
   undo = structuredClone(plan);
   plan = example;
   year = 0;
@@ -531,6 +537,12 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "picksearch") fillPicker(e.target.value);
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "summer-toggle") {
+    undo = structuredClone(plan);
+    plan.summer = e.target.checked;
+    save(plan.summer ? "Summer sessions added." : "Summer sessions hidden.");
+    return;
+  }
   if (["major", "college"].includes(e.target.id))
     changeProfile(e.target.id, e.target.value);
   if (e.target.id === "filter") {

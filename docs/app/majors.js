@@ -64,6 +64,16 @@ export const MAJOR_COURSES = [
     "Instructor consent is an alternative. Check credit restrictions with ECON 120B.",
   ),
   course("MGT 3", "Quantitative Methods in Business"),
+  course("MGT 4", "Financial Accounting", [], "", ["ECON 4"]),
+  course("MGT 5", "Managerial Accounting"),
+  course("MGT 16", "Personal Ethics at Work"),
+  course("MGT 71", "Operating a Successful Business", [], "", ["MGT 71R"]),
+  course(
+    "MGT 164",
+    "Business and Organizational Leadership",
+    [],
+    upperStanding,
+  ),
   course("PSYC 60", "Introduction to Statistics"),
   course(
     "SIO 187",
@@ -150,7 +160,7 @@ export const MAJOR_COURSES = [
     "ECON 110B",
     "Short Run Macroeconomics",
     ["ECON 1", "ECON 3", calculusIII],
-    "The major curriculum identifies 110A–B as a sequence. Plan 110A first and check enrollment with the department.",
+    "Economics B.A. students plan the 110A–B sequence. The Business Economics B.S. requires only 110B.",
   ),
   course("ECON 120C", "Econometrics C", [["ECON 120B", "MATH 181B"]]),
   course("ECON 111", "Monetary Economics", ["ECON 110B"]),
@@ -213,7 +223,82 @@ function group(key, label, requirements) {
   return { key, label, slots, units: slots.length * 4 };
 }
 
+const businessEconElectives = [...economicsElectives, "ECON 110A", "ECON 120C"];
+const businessManagementElectives = [
+  "MGT 103",
+  "MGT 104",
+  "MGT 108R",
+  "MGT 127",
+  "MGT 168",
+  "MGT 171",
+  "MGT 172",
+  "MGT 175",
+];
+
 export const ADDITIONAL_MAJORS = {
+  busecon: {
+    name: "Business Economics B.S.",
+    source:
+      "https://economics.ucsd.edu/undergraduate-program/major-minor-requirements/BusEcon.html",
+    sources: [
+      "https://rady.ucsd.edu/programs/undergraduate/majors/business-economics/",
+      "https://catalog.ucsd.edu/curric/ECON-ug.html",
+      "https://catalog.ucsd.edu/courses/MGT.html",
+      "https://catalog.ucsd.edu/courses/ECON.html",
+    ],
+    notes:
+      "The MGT 45 route covers 88 major units. Alternatively, MGT 4 (also ECON 4) and MGT 5 together fill the accounting requirement. Choose three distinct upper-division electives, including at least one ECON course and one MGT course. The library includes selected electives. Courses require letter grades of C− or higher and a 2.0 major GPA. The current program closes to new students in fall 2028.",
+    groups: [
+      group("buseconMath", "Calculus", [
+        ["MATH 10A", "MATH 20A"],
+        ["MATH 10B", "MATH 20B"],
+        ["MATH 10C", "MATH 20C"],
+      ]),
+      group("buseconFoundation", "Economics and data analytics", [
+        "ECON 1",
+        "ECON 3",
+        ["ECON 5", "POLI 5"],
+      ]),
+      {
+        ...group("buseconAccounting", "Accounting", ["MGT 45"]),
+        bundleAlternatives: { 0: [["MGT 4", "MGT 5"]] },
+      },
+      group("buseconManagement", "Ethics and operations", ["MGT 16", "MGT 71"]),
+      group("buseconEconCore", "Economics core", [
+        "ECON 100A",
+        "ECON 100B",
+        "ECON 110B",
+        "ECON 120A",
+        "ECON 120B",
+      ]),
+      group("buseconMgtCore", "Management core", [
+        "MGT 100",
+        "MGT 160",
+        "MGT 162",
+        "MGT 164",
+        "MGT 180",
+      ]),
+      group("buseconElectives", "Economics and management electives", [
+        businessEconElectives,
+        businessManagementElectives,
+        [...businessEconElectives, ...businessManagementElectives],
+      ]),
+    ],
+    example: [
+      ["MATH 20A", "ECON 1"],
+      ["MATH 20B", "ECON 3"],
+      ["MATH 20C", "POLI 5"],
+      ["ECON 100A", "MGT 45"],
+      ["ECON 100B", "MGT 16"],
+      ["ECON 120A", "MGT 71"],
+      ["ECON 120B", "MGT 100"],
+      ["MGT 160", "MGT 162"],
+      ["ECON 110B", "MGT 164"],
+      ["MGT 180", "ECON 131"],
+      ["MGT 108R"],
+      ["ECON 144"],
+    ],
+  },
   business: {
     name: "Business Data Science B.S.",
     source:

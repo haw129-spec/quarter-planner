@@ -113,8 +113,8 @@ function lightestEligibleQuarter(plan, id) {
   )?.q;
 }
 
-export function fullExample(major, college, start) {
-  const plan = { ...sample(true, major), college, start };
+export function fullExample(major, college, start, summer = false) {
+  const plan = { ...sample(true, major), college, start, summer };
   Object.assign(plan.entries, sequences[college]);
   const matched = () => collegeTotals(collegeAudit(plan)).matched;
   for (const id of breadth[college]) {
@@ -129,6 +129,26 @@ export function fullExample(major, college, start) {
   for (const id of Object.values(advisingRoute(college, major)).flat()) {
     if (!Object.hasOwn(plan.entries, id))
       plan.entries[id] = lightestEligibleQuarter(plan, id);
+  }
+  // Illustrate a lighter regular quarter with one flexible breadth course per summer.
+  if (summer) {
+    for (let year = 0; year < 3; year++) {
+      const candidates = breadth[college].concat(
+        Object.values(advisingRoute(college, major)).flat(),
+      );
+      const id = candidates.find((code) => {
+        const q = plan.entries[code];
+        if (Math.floor(q / 3) !== year) return false;
+        const entries = {
+          ...plan.entries,
+          [code]: year * 3 + (year % 2 ? 2.5 : 2.25),
+        };
+        return Object.keys(entries).every(
+          (c) => !conflicts({ ...plan, entries }, c).length,
+        );
+      });
+      if (id) plan.entries[id] = year * 3 + (year % 2 ? 2.5 : 2.25);
+    }
   }
   return plan;
 }

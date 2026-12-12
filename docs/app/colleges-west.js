@@ -376,7 +376,7 @@ export const WEST = {
       "https://stark.ucsd.edu/public/tmc_breadth/",
     ],
     notes:
-      "Complete DOC at UCSD in the first two years. Disciplinary breadth depends on your major field, the level of each course, and the college’s significant-writing list.",
+      "Complete DOC at UCSD in the first two years. Marshall classifies Business Economics (EN30) as Social Science for disciplinary breadth. History is an eligible department. Use distinct breadth courses outside your major requirements and check the college’s significant-writing list.",
     areas: [
       required("DOC 1", "Dimensions of Culture I", "Fall. Four units."),
       required("DOC 2", "Dimensions of Culture II", "Winter. Six units."),
@@ -445,7 +445,7 @@ export const WEST = {
         "Upper-division breadth with significant writing",
         1,
         ["EDS 135"],
-        "EDS 135 qualifies through the public-service option for all three majors. It requires department approval and can fill one breadth slot. The listed History alternatives require confirmation that History is outside your major discipline.",
+        "EDS 135 can fill one breadth slot through Marshall’s public-service option across major disciplines. It requires department approval and must be separate from a single major’s coursework. The listed History alternatives require confirmation that History is outside your major discipline.",
         ["HIEU 102", "HIEU 103", "HIEU 104"],
       ),
     ],
@@ -456,9 +456,10 @@ export const WEST = {
     sources: [
       "https://warren.ucsd.edu/academics/general-education/programs-of-concentration.html",
       "https://catalog.ucsd.edu/archive/2026-27/courses/WARR.html",
+      "https://blink.ucsd.edu/instructors/academic-info/majors/major-codes.html",
     ],
     notes:
-      "Warren places Data Science in natural sciences/math and Economics in social sciences. Choose your two programs from the other two disciplines. Business Data Science students should confirm their discipline with Warren, which lists Data Science and Economics separately but does not name the joint major. Declare both programs with Warren Advising.",
+      "Warren places Data Science in natural sciences/math and the Economics department in social sciences. UCSD lists Business Economics (ECON-BS-003) under Economics, so its example uses Humanities and Scripps Oceanography. Confirm both programs with Warren Advising. Business Data Science students should also confirm their major discipline.",
     areas: [
       required(
         "WCWP 10A",
@@ -513,7 +514,7 @@ export const WEST = {
         "Second program of concentration",
         6,
         [],
-        "Choose a six-course program in the remaining discipline. For example, Data Science students can explore Sociology, and Economics students can explore Scripps Oceanography. Most programs need three upper-division courses. Scripps' approved route uses six four-unit lower-division SIO courses. Confirm your program, its specific course rules, UCSD residency, and overlap with Warren Advising.",
+        "Choose a six-course program in the remaining discipline. For example, Data Science students can explore Sociology. Economics and Business Economics students can explore Scripps Oceanography. Most programs need three upper-division courses. Scripps' approved route uses six four-unit lower-division SIO courses. Confirm your program, its specific course rules, UCSD residency, and overlap with Warren Advising.",
       ),
     ],
   },

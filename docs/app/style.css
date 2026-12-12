@@ -1192,3 +1192,21 @@ dialog label {
   color: #40634e;
   font-weight: 600;
 }
+.summer-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 13px;
+  flex-wrap: wrap;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.summer-control label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.summer-control input {
+  accent-color: var(--teal);
+}

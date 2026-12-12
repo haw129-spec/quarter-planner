@@ -42,7 +42,7 @@ export function advisingRoute(college, major) {
       "pofc-1": ["MUS 4", "MUS 5", "MUS 6"],
       "pofc-ud-1": europe,
       "pofc-2":
-        major === "econ"
+        major === "econ" || major === "busecon"
           ? ["SIO 1", "SIO 12", "SIO 15", "SIO 16", "SIO 20", "SIO 25"]
           : [
               "SOCI 1",
